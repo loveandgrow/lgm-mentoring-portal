@@ -109,6 +109,19 @@ textarea{min-height:86px;resize:vertical;line-height:1.6}
 .chip-option.checked .co-check{background:var(--green);border-color:var(--green);color:white}
 .chip-group{padding:9px 14px 4px;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--green-dark);background:var(--warm);border-top:1px solid var(--border);pointer-events:none}
 .chip-group:first-child{border-top:none}
+.cur-card{background:var(--warm);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:12px 14px}
+.cur-head{font-weight:900;font-size:13px;color:var(--green-dark);margin-bottom:6px}
+.cur-row{display:flex;gap:10px;align-items:baseline;font-size:13px;line-height:1.45;padding:2px 0}
+.cur-k{flex:0 0 54px;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--light)}
+.cur-v{flex:1;font-weight:800;color:var(--dark)}
+.cur-none{font-size:13px;color:var(--mid);line-height:1.45}
+.cur-all{margin-top:8px}
+.cur-all summary{cursor:pointer;font-weight:800;font-size:12px;color:var(--green-dark);padding:4px 0}
+.cur-year{margin-top:4px;border-top:1px solid var(--border)}
+.cur-yr{display:flex;gap:10px;padding:6px;border-bottom:1px solid var(--soft);font-size:12px;line-height:1.4;color:var(--mid)}
+.cur-yr.on{background:var(--green-light);border-radius:6px}
+.cur-ym{flex:0 0 74px;font-weight:900;color:var(--dark)}
+.cur-yt b{color:var(--dark)}
 .chip-wrap{position:relative}
 .tbl-wrap{overflow-x:auto;border-radius:var(--r-sm);border:1px solid var(--soft)}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -6704,22 +6717,125 @@ const CONFIG = {
 const MONTHS = ['January','February','March','April','May','June',
                 'July','August','September','October','November','December'];
 
-const MONTH_TOPICS = {
-  'Grade 9':    ['Group Session / GTKU','Results, Goals & SWOT','Vision Board','Stress & Anxiety','Results & Goal Review','Mentor GS','Group Session','Results & Goals Review','Mentor GS','Results & Goal Review','PSS Mentor GS','PSS Mentor GS'],
-  'Grade 10':   ['Group Session / GTKU','Self Awareness','Vision Board','Stress & Anxiety','Results & Goal Review','GS Survey','Group Session','Results & Goals Review','Mentor GS','Results & Goal Review','PSS Mentor GS','PSS Mentor GS'],
-  'Grade 11':   ['Group Session / GTKU','Self Awareness','Vision Board','Stress & Anxiety','Results & Goal Review','GS Survey','Group Session','Results & Goals Review','Mentor GS','Results & Goal Review','PSS Mentor GS','PSS Mentor GS'],
-  'Grade 12':   ['Group Session / GTKU','Vision Board & SWOT','Goal Setting','PSS & Mentor GS','Exam Prep & Support','No Session','Group Session','Career Workshop','Mentor GS','No Session','PSS Mentor GS','PSS Mentor GS'],
-  'Post Matric':['—','Meet & Greet / Tertiary Intro','—','—','Exam Preparation','—','—','Term 3 Session','—','—','—','Term 4 Session'],
+// ─────────────────────────────────────────────────────────────
+// 2027 CURRICULUM — from the Mentoring Facilitation Guide Tracker (V1.6)
+//   topic       = the "Topic (working title)" column. The session types are built from it.
+//   theme       = the "Theme" (Grade 9) / "Focus Area" (Grade 10 to 12) column. High school only.
+//   format      = 1-on-1 / Small Group / Large Group. 1-on-1 is listed under Individual, the others under Group.
+//   orientation = Vol 0, held in the December before the programme year starts.
+//   none        = months with no session; the note says why, where the workbook does.
+// Next year: change this one block.
+// ─────────────────────────────────────────────────────────────
+const FOCUS_PD = 'Personal Development / Social Skills', FOCUS_AC = 'Academic / Career Guidance';
+const ORIENTATION_MONTH = 'Orientation';
+const CURRICULUM = {
+  'Grade 9': { label: 'Grade 9', highSchool: true,
+    orientation: { theme: 'LGM Orientation', topic: 'Mentee Group Orientation', format: 'Large Group' },
+    months: {
+      January:  { theme: 'This Is Me',            topic: 'Getting to Know Me',                                format: '1-on-1' },
+      March:    { theme: 'Surviving High School', topic: 'My High School Journey',                            format: '1-on-1' },
+      May:      { theme: 'What Makes Me Tick',    topic: 'Discovering My Interests',                          format: '1-on-1' },
+      July:     { theme: 'Small Acts, Big Impact', topic: 'Mandela Month Celebration - Leadership & Service', format: 'Large Group' },
+      August:   { theme: FOCUS_AC,                topic: 'Mid Year Results Review',                           format: '1-on-1' },
+      October:  { theme: 'Dream Big',             topic: 'My Dreams & My Next Step',                          format: '1-on-1' },
+      December: { theme: FOCUS_AC,                topic: 'Year End Celebration',                              format: '1-on-1' }
+    },
+    none: {} },
+  'Grade 10 & 11': { label: 'Grade 10 & 11', highSchool: true,
+    orientation: { theme: 'LGM Orientation', topic: 'Mentee Group Orientation', format: 'Large Group' },
+    months: {
+      January:   { theme: FOCUS_PD, topic: 'Get to Know Each Other / Vision Board',            format: '1-on-1' },
+      February:  { theme: FOCUS_PD, topic: 'Goal Setting and SWOT Analysis',                   format: '1-on-1' },
+      March:     { theme: FOCUS_PD, topic: 'Personal Development',                             format: 'Small Group' },
+      April:     { theme: FOCUS_PD, topic: 'Identity and Digital Life',                        format: 'Large Group' },
+      May:       { theme: FOCUS_PD, topic: 'Stress & Anxiety Management',                      format: 'Large Group' },
+      June:      { theme: FOCUS_PD, topic: 'Youth Month Celebration - Career Week',            format: 'Large Group' },
+      July:      { theme: FOCUS_PD, topic: 'Mandela Month Celebration - Leadership & Service', format: 'Large Group' },
+      August:    { theme: FOCUS_AC, topic: 'Academic Performance Review',                      format: '1-on-1' },
+      September: { theme: FOCUS_PD, topic: 'Decision Making and Problem Solving',              format: 'Small Group' },
+      October:   { theme: FOCUS_PD, topic: 'Staying Motivated and Overcoming Challenges',      format: '1-on-1' },
+      November:  { theme: FOCUS_PD, topic: 'Communication and Relationships',                  format: 'Small Group' },
+      December:  { theme: FOCUS_AC, topic: 'Final Report Review & Year-End Reflection',        format: '1-on-1' }
+    },
+    none: {} },
+  'Grade 12': { label: 'Grade 12', highSchool: true,
+    orientation: { theme: 'LGM Orientation', topic: 'Mentee Group Orientation', format: 'Large Group' },
+    months: {
+      January:  { theme: FOCUS_PD, topic: 'Start Strong',                                       format: '1-on-1' },
+      February: { theme: FOCUS_AC, topic: 'Study Smart: Routines, Time & Habits for Matric',    format: 'Small Group' },
+      March:    { theme: FOCUS_PD, topic: 'Tertiary & Bursary Applications',                    format: 'Large Group' },
+      April:    { theme: FOCUS_AC, topic: 'Revision Plan - Getting Ready for June exams',       format: '1-on-1' },
+      May:      { theme: FOCUS_PD, topic: 'Stress & Anxiety Management',                        format: 'Large Group' },
+      August:   { theme: FOCUS_AC, topic: 'Review, reset & Refocus',                            format: '1-on-1' },
+      December: { theme: FOCUS_AC, topic: 'My Next Chapter',                                    format: '1-on-1' }
+    },
+    none: { June: 'June Exams', July: '', September: 'Prelims', October: 'Final Exams', November: 'Final Exams' } },
+  'Post Matric': { label: 'Post Matric', highSchool: false, orientation: null,   // Post Matric and Tertiary: 4 quarterly sessions, no themes
+    months: {
+      February: { topic: 'Landing Well — My First Months After Matric', format: 'Large Group (60 min)' },
+      March:    { topic: 'Landing Well — My First Months After Matric', format: 'Large Group (60 min)' },   // the workbook says Feb/March: either month
+      May:      { topic: 'Learning Smart in the Age of AI',                  format: 'Large Group (60 min)' },
+      August:   { topic: 'Money, Scams & Digital Life',                      format: 'Large Group (60 min)' },
+      October:  { topic: 'Work-Ready & Visible',                             format: 'Large Group (60 min)' }
+    },
+    none: {} }
 };
 
-// Session types, grouped the way mentors think about them. The groups only decide how the list is DRAWN: what is saved is still the type's own name, so
-// nothing else in the portal depends on them. A first pass from the monthly topic list: edit here. (Post Matric is deliberately not part of capture: no Post Matric types.)
-const SESSION_TYPE_GROUPS = [
-  { heading: 'Individual', types: ['Individual Session', 'Goal Setting', 'Results Review', 'Quarterly Review', 'Academic Support'] },
-  { heading: 'Group', types: ['Group Session', 'Get To Know You (GTKU)', 'Vision Board', 'SWOT Analysis', 'Self Awareness', 'Stress & Anxiety', 'Career Workshop', 'Exam Preparation', 'Peer Support Session (PSS)', 'Life Skills'] },
-  { heading: 'Other', types: ['Parent Support Session', 'Other'] },
-];
-const SESSION_TYPES = SESSION_TYPE_GROUPS.reduce(function(all, g) { return all.concat(g.types); }, []);   // the flat list the rest of the portal uses
+// Which curriculum a grade follows ('' if none). Tertiary follows the Post Matric one.
+function curriculumBand(grade) {
+  let g = String(grade == null ? '' : grade).trim();
+  if (/^\d+$/.test(g)) g = 'Grade ' + g;
+  if (g === 'Grade 9' || g === 'Grade 12') return g;
+  if (g === 'Grade 10' || g === 'Grade 11') return 'Grade 10 & 11';
+  if (/^(post matric|tertiary)/i.test(g)) return 'Post Matric';
+  return '';
+}
+function curriculumEntry(grade, month) {          // the session planned for this grade in this month (or its orientation), else null
+  const band = CURRICULUM[curriculumBand(grade)];
+  if (!band) return null;
+  if (month === ORIENTATION_MONTH) return band.orientation || null;
+  return band.months[month] || null;
+}
+function topicFor(grade, month) { const e = curriculumEntry(grade, month); return e ? e.topic : ''; }
+function themeFor(grade, month) { const e = curriculumEntry(grade, month); return e && e.theme ? e.theme : ''; }
+
+const MONTH_TOPICS = {};     // the plain list: topic for each month, '—' where there is no session
+['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Tertiary', 'Post Matric'].forEach(function(g) {
+  MONTH_TOPICS[g] = MONTHS.map(function(m) { return topicFor(g, m) || '—'; });
+});
+
+// Session types. The groups only decide how the list is DRAWN: what is saved is the type's own name.
+// Each grade is shown its own 2027 sessions (built from the curriculum above), then the general ones, then Other.
+const GENERAL_INDIVIDUAL = ['Individual Session', 'Academic Support'];
+const GENERAL_GROUP      = ['Group Session'];
+const OTHER_TYPES        = ['Guardian / Parent Feedback Check In', 'Survey / Program Impact Assessment', 'Other'];
+function sessionTypeGroupsFor(grade) {
+  const band = CURRICULUM[curriculumBand(grade)];
+  const ind = [], grp = [], quarterly = [];
+  const add = function(list, t) { if (t && list.indexOf(t) < 0) list.push(t); };
+  if (band) {
+    if (band.orientation) add(grp, band.orientation.topic);
+    MONTHS.forEach(function(m) {
+      const e = band.months[m];
+      if (!e) return;
+      if (!band.highSchool) add(quarterly, e.topic);
+      else add(/^1-on-1/i.test(e.format) ? ind : grp, e.topic);
+    });
+  }
+  const groups = [];
+  if (quarterly.length) groups.push({ heading: 'Post Matric quarterly', types: quarterly });
+  groups.push({ heading: 'Individual', types: ind.concat(GENERAL_INDIVIDUAL) });
+  groups.push({ heading: 'Group',      types: grp.concat(GENERAL_GROUP) });
+  groups.push({ heading: 'Other',      types: OTHER_TYPES });
+  return groups;
+}
+const SESSION_TYPES = (function() {          // every type any grade can show: the flat list the rest of the portal uses
+  const all = [];
+  ['', 'Grade 9', 'Grade 10', 'Grade 12', 'Post Matric'].forEach(function(g) {
+    sessionTypeGroupsFor(g).forEach(function(grp) { grp.types.forEach(function(t) { if (all.indexOf(t) < 0) all.push(t); }); });
+  });
+  return all;
+})();
 
 const GRADE_SUBJECTS = {
   'Grade 9':    ['Mathematics','English FAL','Natural Science','Social Science','Technology','Life Orientation','Economic Management Sciences'],
@@ -7507,6 +7623,7 @@ function capturePage() {
           <label>Session Month <span class="req">*</span></label>
           <select id="f-month" onchange="showMonthTopic()">
             <option value="">— Select Month —</option>
+            <option value="Orientation">Orientation (previous December)</option>
             ${MONTHS.map(m=>`<option ${m===MONTHS[new Date().getMonth()]?'selected':''}>${escHtml(m)}</option>`).join('')}
           </select>
         </div>
@@ -7518,7 +7635,7 @@ function capturePage() {
                 <span style="color:var(--light);font-size:13px" id="type-placeholder">Click to select session type(s)…</span>
               </div>
             </div>
-            <div class="chip-dropdown" id="type-dropdown">
+            <div class="chip-dropdown" id="type-dropdown" data-band="">
               ${typeDropdownHtml()}
             </div>
           </div>
@@ -7536,7 +7653,7 @@ function capturePage() {
         <div class="fgrp">
           <label>Duration</label>
           <select id="f-duration">
-            ${['30 minutes','45 minutes','60 minutes','75 minutes','90 minutes','2 hours'].map(d=>`<option>${escHtml(d)}</option>`).join('')}
+            ${['15 minutes','30 minutes','45 minutes','60 minutes','90 minutes'].map(d=>`<option${d==='30 minutes'?' selected':''}>${escHtml(d)}</option>`).join('')}
           </select>
         </div>
       </div>
@@ -7701,12 +7818,41 @@ function toggleTypeDropdown(e) {
   document.getElementById('type-dropdown').classList.toggle('open');
 }
 
-function typeDropdownHtml() {
-  return SESSION_TYPE_GROUPS.map(function(g) {
-    return '<div class="chip-group">' + escHtml(g.heading) + '</div>' + g.types.map(function(t) {
+function typeDropdownHtml(grade) {
+  const g = String(grade || '').trim();
+  const note = curriculumBand(g) ? '' : '<div class="chip-group">' + (g ? 'General session types for ' + escHtml(g) : 'Choose a mentee to see their grade’s 2027 sessions') + '</div>';
+  return note + sessionTypeGroupsFor(g).map(function(grp) {
+    return '<div class="chip-group">' + escHtml(grp.heading) + '</div>' + grp.types.map(function(t) {
       return '<div class="chip-option" id="opt-' + escHtml(t.replace(/[^a-z0-9]/gi, '_')) + '" onclick="toggleSessionType(\'' + jsq(t) + '\',event)"><span class="co-check"></span>' + escHtml(t) + '</div>';
     }).join('');
   }).join('');
+}
+// Redraw the type list when the mentee's grade changes to one with a different curriculum. Ticked types stay ticked.
+function syncTypeDropdown() {
+  const dd = document.getElementById('type-dropdown');
+  if (!dd) return;
+  const gradeEl = document.getElementById('f-grade');
+  const grade = (gradeEl && gradeEl.value) || '';
+  const band = curriculumBand(grade);
+  const key = band || ('~' + String(grade).trim());          // grades with no curriculum of their own each get the general list
+  if ((dd.getAttribute('data-band') || '') === key) return;
+  dd.setAttribute('data-band', key);
+  dd.innerHTML = typeDropdownHtml(grade);
+}
+// Orientation (Vol 0) is a high school session: offer it in the Month list for every grade except Post Matric and Tertiary
+function syncMonthOptions() {
+  const sel = document.getElementById('f-month');
+  if (!sel) return;
+  const gradeEl = document.getElementById('f-grade');
+  const wantIt = curriculumBand(gradeEl && gradeEl.value) !== 'Post Matric';
+  const has = Array.from(sel.options).find(function(o) { return o.value === ORIENTATION_MONTH; });
+  if (wantIt && !has) {
+    const o = document.createElement('option'); o.value = ORIENTATION_MONTH; o.textContent = 'Orientation (previous December)';
+    sel.insertBefore(o, sel.options[1] || null);
+  } else if (!wantIt && has) {
+    if (sel.value === ORIENTATION_MONTH) sel.value = '';
+    sel.removeChild(has);
+  }
 }
 function toggleSessionType(type, e) {
   e.stopPropagation();
@@ -7717,6 +7863,7 @@ function toggleSessionType(type, e) {
 }
 
 function renderTypeChips() {
+  syncTypeDropdown();
   const inner = document.getElementById('type-chips-inner');
   const placeholder = document.getElementById('type-placeholder');
   if (!inner) return;
@@ -8119,20 +8266,57 @@ function flagMissingFields(missing) {
 
 function onGradeChange() { refreshSessionContext(); showMonthTopic(); }
 
+// The pre-filled curriculum section under Month. High school (Grade 9 to 12): theme, topic and format for that grade and month,
+// with the whole year's themes one tap away. Post Matric and Tertiary: the quarterly session only (no themes).
+function curriculumYearHtml(key, current) {
+  const band = CURRICULUM[key];
+  const rows = [];
+  if (band.orientation) rows.push(['Orientation', ORIENTATION_MONTH, band.orientation]);
+  MONTHS.forEach(function(m) { if (band.months[m]) rows.push([m, m, band.months[m]]); });
+  return '<details class="cur-all"><summary>See all ' + escHtml(band.label) + ' themes for the year</summary><div class="cur-year">' +
+    rows.map(function(r) {
+      const e = r[2];
+      return '<div class="cur-yr' + (r[1] === current ? ' on' : '') + '"><span class="cur-ym">' + escHtml(r[0]) + '</span>' +
+             '<span class="cur-yt"><b>' + escHtml(e.theme) + '</b><br>' + escHtml(e.topic) + ' · ' + escHtml(e.format) + '</span></div>';
+    }).join('') + '</div></details>';
+}
+function curriculumHintHtml(grade, month) {
+  const key = curriculumBand(grade), band = CURRICULUM[key];
+  if (!band || !month) return '';
+  let g = String(grade).trim(); if (/^\d+$/.test(g)) g = 'Grade ' + g;
+  const isOri = month === ORIENTATION_MONTH;
+  const e = curriculumEntry(grade, month);
+  if (!band.highSchool) {
+    if (isOri) return '<span class="pill pill-gold" style="font-size:12px">📌 ' + escHtml(g) + ' has no orientation session. Pick the month you met.</span>';
+    if (!e)    return '<span class="pill pill-gold" style="font-size:12px">📌 No quarterly session planned for ' + escHtml(g) + ' in ' + escHtml(month) + '</span>';
+    return '<span class="pill pill-gold" style="font-size:12px">📌 Recommended for ' + escHtml(g) + ' in ' + escHtml(month) + ': ' + escHtml(e.topic) + ' · ' + escHtml(e.format) + '</span>';
+  }
+  const row = function(k, v) { return '<div class="cur-row"><span class="cur-k">' + k + '</span><span class="cur-v">' + escHtml(v) + '</span></div>'; };
+  let body;
+  if (e) body = row('Theme', e.theme) + row('Topic', e.topic) + row('Format', e.format);
+  else {
+    const note = band.none && band.none[month];
+    body = '<div class="cur-none">No curriculum session is planned for ' + escHtml(g) + ' in ' + escHtml(month) + (note ? ' (' + escHtml(note) + ')' : '') + '.</div>';
+  }
+  return '<div class="cur-card"><div class="cur-head">📌 ' + escHtml(g) + ' · ' + escHtml(isOri ? 'Orientation (previous December)' : month) + '</div>' +
+         body + curriculumYearHtml(key, month) + '</div>';
+}
+
 function showMonthTopic() {
+  syncMonthOptions();
+  syncTypeDropdown();
+  renderTypeChips();
   showExistingSessionHint();
+  const hint = document.getElementById('month-topic-hint');
+  if (!hint) return;
   const grade = document.getElementById('f-grade')?.value;
   const month = document.getElementById('f-month')?.value;
-  const hint  = document.getElementById('month-topic-hint');
-  if (!hint) return;
-  if (grade && month && MONTH_TOPICS[grade]) {
-    const idx = MONTHS.indexOf(month);
-    const topic = MONTH_TOPICS[grade][idx];
-    if (topic && topic !== '—') {
-      hint.innerHTML = `<span class="pill pill-gold" style="font-size:12px">📌 Recommended for ${escHtml(grade)} in ${escHtml(month)}: ${escHtml(topic)}</span>`;
-      hint.style.display = 'block';
-    } else hint.style.display = 'none';
-  }
+  const wasOpen = !!hint.querySelector('details[open]');         // keep the year list open if the mentor had it open
+  const html = curriculumHintHtml(grade, month);
+  if (!html) { hint.style.display = 'none'; hint.innerHTML = ''; return; }
+  hint.innerHTML = html;
+  if (wasOpen) { const d = hint.querySelector('details'); if (d) d.open = true; }
+  hint.style.display = 'block';
 }
 
 function switchTab(id, btn) {
@@ -8602,7 +8786,7 @@ function allSessionsPage() {
         <select id="fg-grade" onchange="filterSessions()"><option value="">All Grades</option>${['Grade 9','Grade 10','Grade 11','Grade 12','Tertiary','Post Matric'].map(g=>`<option>${escHtml(g)}</option>`).join('')}</select>
       </div>
       <div class="fgrp"><label>Filter by Month</label>
-        <select id="fg-month" onchange="filterSessions()"><option value="">All Months</option>${MONTHS.map(m=>`<option>${escHtml(m)}</option>`).join('')}</select>
+        <select id="fg-month" onchange="filterSessions()"><option value="">All Months</option><option>Orientation</option>${MONTHS.map(m=>`<option>${escHtml(m)}</option>`).join('')}</select>
       </div>
     </div>
     <div id="filtered-sessions">${sessionsTable(realSessions().slice().reverse(),true,true)}</div>
@@ -8693,8 +8877,8 @@ function renderProgress() {
       <div class="months-grid" style="margin-bottom:1.2rem">
         ${MONTHS.map((m,i)=>{
           const s=msessions.find(x=>x.month===m);
-          const topic=MONTH_TOPICS[mentee.grade]?MONTH_TOPICS[mentee.grade][i]:'';
-          return `<div class="m-tile ${s?'done':''} ${m===MONTHS[new Date().getMonth()]&&!s?'curr':''}">
+          const topic=topicFor(mentee.grade, m), theme=themeFor(mentee.grade, m);
+          return `<div class="m-tile ${s?'done':''} ${m===MONTHS[new Date().getMonth()]&&!s?'curr':''}"${theme?` title="Theme: ${escHtml(theme)}"`:''}>
             <div class="mn" style="font-size:12px">${escHtml(m.substring(0,3))}</div>
             ${topic&&topic!=='—'?`<div class="mt">${escHtml(topic)}</div>`:''}
             <div class="mb">${s?`<span class="badge bg" title="${escHtml(s.sessionTypes||'')}">✓</span>`:`<span class="badge bgr">—</span>`}</div>
@@ -11562,7 +11746,7 @@ function buildTestCard(sheetsConnected, driveConnected) {
   }
 window.addEventListener('DOMContentLoaded', () => {
   // Version check — if app version changed, force fresh reload
-  var _appVersion = '202611261200';
+  var _appVersion = '202612110916';
   var _storedVersion = '';
   try { _storedVersion = localStorage.getItem('lgm_app_version') || ''; } catch(e) {}
   if (_storedVersion && _storedVersion !== _appVersion) {
@@ -11716,6 +11900,7 @@ function evidenceLibraryPage() {
         <label>Month</label>
         <select id="ev-up-month" onchange="evLibTargetHint()">
           <option value="">— Select month —</option>
+          <option>Orientation</option>
           ${MONTHS.map(m => `<option>${escHtml(m)}</option>`).join('')}
         </select>
       </div>
