@@ -6692,23 +6692,31 @@ window.addEventListener('unhandledrejection', function(e) {
 });
 
 /* ══════════════════════════════════════════════════════════════
-   LOVE AND GROW MENTORSHIP — Mentoring Portal 2026
+   LOVE AND GROW MENTORSHIP — Mentoring Portal 2027
    loveandgrowmentorship.org
    Backend: Google Sheets (free) · Auth: PIN-based · No Microsoft needed
 ══════════════════════════════════════════════════════════════ */
 
 // ─────────────────────────────────────────────────────────────
+// YEAR CHANGEOVER — for a year that starts on a NEW Google Sheet (and so a new script address)
+//   CHANGEOVER_ID    : change it each January (for example '2028'). Each phone runs the changeover once per id.
+//   RETIRED_API_URLS : addresses of earlier years' Sheets. A phone that still has one saved is moved to CONFIG.apiUrl below.
+// ─────────────────────────────────────────────────────────────
+const CHANGEOVER_ID    = '2027';
+const RETIRED_API_URLS = ['https://script.google.com/macros/s/AKfycbxQPGuZHAe8WJrU5YTGXHjmklfuPwAz34e2cdMxrIa5sHo8gnk-d8kMHa69NiD8lIPv/exec'];
+
+// ─────────────────────────────────────────────────────────────
 // CONFIG — Admin fills in after Google Sheets setup (see guide)
 // ─────────────────────────────────────────────────────────────
 const CONFIG = {
-  apiUrl:       'https://script.google.com/macros/s/AKfycbxQPGuZHAe8WJrU5YTGXHjmklfuPwAz34e2cdMxrIa5sHo8gnk-d8kMHa69NiD8lIPv/exec',
+  apiUrl:       'https://script.google.com/macros/s/AKfycbw2IUWFATuLYM-lKLiVIHULFUXigit_ndqnYbnkw1kw8lKLuqYJ4Q65GDRdUlhnG9xe/exec',
   driveFolderId:'11cI7GlG1TSb3uSOZq2x8QWiJyA-WTFny',
   driveApiKey:  'AIzaSyAbHAJgaJv2AdymjExWn6vZaUrOAbpglRU',
   portalKey:    '',          // v11: the key the script asks for. Held only on this device (localStorage lgm_portal_key), never in the page.
   ownerKey:     '',          // maintenance mode: the OWNER key. Held only on the owner's own devices (localStorage lgm_owner_key), never in the page.
   appName: 'Love and Grow Mentorship',
   domain:  'loveandgrowmentorship.org',
-  year:    '2026',
+  year:    '2027',
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -8988,6 +8996,7 @@ function shareDataLink() {
       users:    S.users.map(function(u){ return { id:u.id, name:u.name, role:u.role, pin:u.pin, offboarded:u.offboarded||false }; }),
       sessions: S.sessions,
       cfg:      CONFIG.portalKey ? { key: CONFIG.portalKey } : undefined,
+      year:     CONFIG.year,          // so a link made in an earlier year is recognised and refused
       ts: Date.now()
     };
     var json = JSON.stringify(payload);
@@ -9104,6 +9113,11 @@ function checkImportParam() {
     history.replaceState(null, '', location.pathname);
     const json    = decodeURIComponent(atob(imp).split('').map(function(c){ return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); }).join(''));
     const payload = JSON.parse(json);
+    // A Share Data link replaces this phone's data. One made in an earlier year (or before links carried a year) must not bring that year back.
+    if (String(payload.year || '') !== String(CONFIG.year)) {
+      alert('This Share Data link was made for a different year' + (payload.year ? ' (' + payload.year + ')' : '') + ', so it was not used. Ask your Co-Ordinator for a new link from the ' + CONFIG.year + ' portal.');
+      return;
+    }
     const mentees  = Array.isArray(payload.mentees)  ? payload.mentees  : [];
     const users    = Array.isArray(payload.users)     ? payload.users    : [];
     const sessions = Array.isArray(payload.sessions)  ? payload.sessions : [];
@@ -11746,7 +11760,7 @@ function buildTestCard(sheetsConnected, driveConnected) {
   }
 window.addEventListener('DOMContentLoaded', () => {
   // Version check — if app version changed, force fresh reload
-  var _appVersion = '202612110916';
+  var _appVersion = '202612110951';
   var _storedVersion = '';
   try { _storedVersion = localStorage.getItem('lgm_app_version') || ''; } catch(e) {}
   if (_storedVersion && _storedVersion !== _appVersion) {
@@ -12915,6 +12929,24 @@ function buildMobileNav() {
        </button>` : '');
 }
 
+
+// One-time changeover for a new year (see CHANGEOVER_ID at the top). Runs once on each phone, before the saved settings are read.
+// It does nothing while this page still points at a retired address, so a wrong upload can never clear a phone that is still using the old Sheet.
+try {
+  const _coKey = 'lgm_changeover_' + CHANGEOVER_ID;
+  if (!localStorage.getItem(_coKey) && RETIRED_API_URLS.indexOf(CONFIG.apiUrl) === -1) {
+    const _oldUrl = localStorage.getItem('lgm_api_url');
+    if (_oldUrl && RETIRED_API_URLS.indexOf(_oldUrl) !== -1) localStorage.removeItem('lgm_api_url');   // from here the page's own (new) address is used
+    const _raw = localStorage.getItem('lgm_2026_state');
+    if (_raw) {
+      const _st = JSON.parse(_raw);
+      _st.sessions = []; _st.mentees = [];         // last year's sessions and mentees now come from the new Sheet. The team list (with any changed PINs) stays.
+      localStorage.setItem('lgm_2026_state', JSON.stringify(_st));
+    }
+    localStorage.removeItem('lgm_known_sessions');  // what the old Sheet held
+    localStorage.setItem(_coKey, '1');              // lgm_offline_queue is left alone on purpose: anything waiting to send goes up to the new Sheet
+  }
+} catch (e) { console.warn('changeover:', e); }
 
 // Load saved config from localStorage
 try {
