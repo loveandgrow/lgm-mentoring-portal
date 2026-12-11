@@ -109,6 +109,8 @@ textarea{min-height:86px;resize:vertical;line-height:1.6}
 .chip-option.checked .co-check{background:var(--green);border-color:var(--green);color:white}
 .chip-group{padding:9px 14px 4px;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--green-dark);background:var(--warm);border-top:1px solid var(--border);pointer-events:none}
 .chip-group:first-child{border-top:none}
+.chip-group.chip-need{position:sticky;top:0;z-index:2;background:var(--gold-light);color:var(--gold-dark);text-transform:none;letter-spacing:0;font-size:12px;line-height:1.4;padding:9px 14px}
+.pick-note{background:var(--gold-light);color:var(--gold-dark);border:1.5px solid #f5d9a8;border-radius:var(--r-sm);padding:10px 14px;margin-bottom:1rem;font-size:13px;font-weight:700;line-height:1.5}
 .cur-card{background:var(--warm);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:12px 14px}
 .cur-head{font-weight:900;font-size:13px;color:var(--green-dark);margin-bottom:6px}
 .cur-row{display:flex;gap:10px;align-items:baseline;font-size:13px;line-height:1.45;padding:2px 0}
@@ -6789,13 +6791,34 @@ const CURRICULUM = {
     none: {} }
 };
 
-// Which curriculum a grade follows ('' if none). Tertiary follows the Post Matric one.
+// The grades the portal offers, in this order. School grades are saved as the bare number (9 to 12), the way the mentee list and the
+// Import page save them. Working and Gap Year are Post Matric mentees who are not studying: they follow the Post Matric sessions.
+const GRADES = [
+  { value: '9',  label: 'Grade 9'  }, { value: '10', label: 'Grade 10' }, { value: '11', label: 'Grade 11' }, { value: '12', label: 'Grade 12' },
+  { value: 'Post Matric', label: 'Post Matric' }, { value: 'Working', label: 'Working' }, { value: 'Gap Year', label: 'Gap Year' }
+];
+// One name for a grade however it was saved: "10", "Grade 10" and "grade 10" are all "10"; Tertiary counts as Post Matric.
+// Anything else is returned as typed.
+function gradeKey(g) {
+  const t = String(g == null ? '' : g).trim();
+  const n = t.match(/^(?:grade\s*)?(9|10|11|12)$/i);
+  if (n) return n[1];
+  if (/^(post matric|tertiary)/i.test(t)) return 'Post Matric';
+  if (/^working$/i.test(t)) return 'Working';
+  if (/^gap\s*year$/i.test(t)) return 'Gap Year';
+  return t;
+}
+function gradeOptionsHtml() {
+  return GRADES.map(function(g) { return '<option value="' + escHtml(g.value) + '">' + escHtml(g.label) + '</option>'; }).join('');
+}
+
+// Which curriculum a grade follows ('' if none). Tertiary, Working and Gap Year follow the Post Matric one.
 function curriculumBand(grade) {
-  let g = String(grade == null ? '' : grade).trim();
-  if (/^\d+$/.test(g)) g = 'Grade ' + g;
-  if (g === 'Grade 9' || g === 'Grade 12') return g;
-  if (g === 'Grade 10' || g === 'Grade 11') return 'Grade 10 & 11';
-  if (/^(post matric|tertiary)/i.test(g)) return 'Post Matric';
+  const k = gradeKey(grade);
+  if (k === '9')  return 'Grade 9';
+  if (k === '12') return 'Grade 12';
+  if (k === '10' || k === '11') return 'Grade 10 & 11';
+  if (k === 'Post Matric' || k === 'Working' || k === 'Gap Year') return 'Post Matric';
   return '';
 }
 function curriculumEntry(grade, month) {          // the session planned for this grade in this month (or its orientation), else null
@@ -7511,10 +7534,10 @@ function adminDashboard() {
   const allMentors = S.users.filter(function(u){ return !u.offboarded && (u.role !== 'admin' || ownMentees[u.id]); });
   const withEvid = S.sessions.filter(s=>s.evidenceFolderUrl).length;
 
-  const gradeStats = ['Grade 9','Grade 10','Grade 11','Grade 12','Tertiary','Post Matric'].map(g=>({
-    grade:g,
-    mentees: S.mentees.filter(m=>m.grade===g).length,
-    sessions: realSessions().filter(s=>s.grade===g).length,
+  const gradeStats = GRADES.map(g=>({
+    grade:g.label,
+    mentees: S.mentees.filter(m=>gradeKey(m.grade)===g.value).length,
+    sessions: realSessions().filter(s=>gradeKey(s.grade)===g.value).length,
   }));
 
   const mentorStats = allMentors.map(u=>({
@@ -7605,6 +7628,7 @@ function capturePage() {
   <div id="t-details">
     <div class="card">
       <div class="card-title" style="margin-bottom:1rem">👤 Mentee & Session Info</div>
+      <div id="pick-mentee-note" class="pick-note">👤 Choose a mentee first. Their grade decides the topics and themes you will see for this session.</div>
       <div class="fg">
         <div class="fgrp">
           <label>Mentee <span class="req">*</span></label>
@@ -7617,7 +7641,7 @@ function capturePage() {
           <label>Grade <span class="req">*</span></label>
           <select id="f-grade" onchange="onGradeChange()">
             <option value="">— Select Grade —</option>
-            ${['Grade 9','Grade 10','Grade 11','Grade 12','Tertiary','Post Matric'].map(g=>`<option>${escHtml(g)}</option>`).join('')}
+            ${gradeOptionsHtml()}
           </select>
         </div>
         <div class="fgrp">
@@ -7826,9 +7850,11 @@ function toggleTypeDropdown(e) {
   document.getElementById('type-dropdown').classList.toggle('open');
 }
 
-function typeDropdownHtml(grade) {
+function typeDropdownHtml(grade, hasMentee) {
   const g = String(grade || '').trim();
-  const note = curriculumBand(g) ? '' : '<div class="chip-group">' + (g ? 'General session types for ' + escHtml(g) : 'Choose a mentee to see their grade’s 2027 sessions') + '</div>';
+  const note = curriculumBand(g) ? '' : (g
+    ? '<div class="chip-group">General session types for ' + escHtml(g) + '</div>'
+    : '<div class="chip-group chip-need">' + (hasMentee ? '👤 Choose a grade above to see its topics' : '👤 Choose a mentee first to see the topics for their grade') + '</div>');
   return note + sessionTypeGroupsFor(g).map(function(grp) {
     return '<div class="chip-group">' + escHtml(grp.heading) + '</div>' + grp.types.map(function(t) {
       return '<div class="chip-option" id="opt-' + escHtml(t.replace(/[^a-z0-9]/gi, '_')) + '" onclick="toggleSessionType(\'' + jsq(t) + '\',event)"><span class="co-check"></span>' + escHtml(t) + '</div>';
@@ -7841,11 +7867,15 @@ function syncTypeDropdown() {
   if (!dd) return;
   const gradeEl = document.getElementById('f-grade');
   const grade = (gradeEl && gradeEl.value) || '';
+  const menteeEl = document.getElementById('f-mentee');
+  const hasMentee = !!(menteeEl && menteeEl.value);
+  const pick = document.getElementById('pick-mentee-note');   // "Choose a mentee first": shown until a mentee or a grade is chosen
+  if (pick) pick.style.display = (!grade && !hasMentee) ? '' : 'none';
   const band = curriculumBand(grade);
-  const key = band || ('~' + String(grade).trim());          // grades with no curriculum of their own each get the general list
+  const key = band || ('~' + String(grade).trim() + (!grade && hasMentee ? '|m' : ''));   // grades with no curriculum of their own each get the general list
   if ((dd.getAttribute('data-band') || '') === key) return;
   dd.setAttribute('data-band', key);
-  dd.innerHTML = typeDropdownHtml(grade);
+  dd.innerHTML = typeDropdownHtml(grade, hasMentee);
 }
 // Orientation (Vol 0) is a high school session: offer it in the Month list for every grade except Post Matric and Tertiary
 function syncMonthOptions() {
@@ -7937,13 +7967,18 @@ function onMenteeChange() {
   const schoolEl = document.getElementById('f-school');
 
   if (grade && gradeEl) {
-    // Check if option exists, if not add it
-    if (![...gradeEl.options].find(o => o.value === grade)) {
+    // Land on the matching grade in the list ("12" and "Grade 12" are the same grade, Tertiary is Post Matric). Only a value that is not
+    // one of the grades at all gets an option of its own, and it goes again when another mentee is chosen, so no grade is ever listed twice.
+    const key = gradeKey(grade);
+    Array.from(gradeEl.options).forEach(function(o) { if (o.value && o.value !== key && !GRADES.some(function(g) { return g.value === o.value; })) o.remove(); });
+    if (![...gradeEl.options].find(o => o.value === key)) {
       const o = document.createElement('option');
-      o.value = grade; o.textContent = grade;
+      o.value = key; o.textContent = key;
       gradeEl.appendChild(o);
     }
-    gradeEl.value = grade;
+    gradeEl.value = key;
+  } else if (gradeEl) {
+    gradeEl.value = '';          // a mentee with no grade saved: do not keep the previous mentee's grade
   }
 
   if (school && schoolEl) {
@@ -8208,7 +8243,7 @@ function loadSessionIntoForm() {
     sel.appendChild(o);
   }
   sel.value = s.menteeId; sel.disabled = true;
-  pick('f-grade', s.grade); pick('f-school', s.school); pick('f-month', s.month);
+  pick('f-grade', gradeKey(s.grade)); pick('f-school', s.school); pick('f-month', s.month);
   val('f-date', plainDate(String(s.date || ''))); pick('f-format', s.format); pick('f-duration', s.duration);
   S.selectedSessionTypes = String(s.sessionTypes || '').split(',').map(function(t) { return t.trim(); }).filter(function(t) { return t && t !== 'Evidence Upload'; });
   renderTypeChips();
@@ -8697,7 +8732,7 @@ function myMenteesPage() {
     <div class="fg">
       <div class="fgrp"><label>Full Name <span class="req">*</span></label><input type="text" id="nm-name" placeholder="e.g. Thembi Nkosi"></div>
       <div class="fgrp"><label>Grade <span class="req">*</span></label>
-        <select id="nm-grade"><option value="">— Select Grade —</option>${['Grade 9','Grade 10','Grade 11','Grade 12','Tertiary','Post Matric'].map(g=>`<option>${escHtml(g)}</option>`).join('')}</select>
+        <select id="nm-grade"><option value="">— Select Grade —</option>${gradeOptionsHtml()}</select>
       </div>
       <div class="fgrp"><label>School</label>
         <select id="nm-school"><option value="">— Select School —</option>${SCHOOLS.map(s=>`<option>${escHtml(s)}</option>`).join('')}</select>
@@ -8791,7 +8826,7 @@ function allSessionsPage() {
   <div class="card">
     <div class="fg" style="max-width:600px;margin-bottom:1.2rem">
       <div class="fgrp"><label>Filter by Grade</label>
-        <select id="fg-grade" onchange="filterSessions()"><option value="">All Grades</option>${['Grade 9','Grade 10','Grade 11','Grade 12','Tertiary','Post Matric'].map(g=>`<option>${escHtml(g)}</option>`).join('')}</select>
+        <select id="fg-grade" onchange="filterSessions()"><option value="">All Grades</option>${gradeOptionsHtml()}</select>
       </div>
       <div class="fgrp"><label>Filter by Month</label>
         <select id="fg-month" onchange="filterSessions()"><option value="">All Months</option><option>Orientation</option>${MONTHS.map(m=>`<option>${escHtml(m)}</option>`).join('')}</select>
@@ -8807,7 +8842,7 @@ function filterSessions() {
   const grade = document.getElementById('fg-grade')?.value;
   const month = document.getElementById('fg-month')?.value;
   let filtered = realSessions().slice().reverse();
-  if (grade) filtered = filtered.filter(s=>s.grade===grade);
+  if (grade) filtered = filtered.filter(s=>gradeKey(s.grade)===grade);
   if (month) filtered = filtered.filter(s=>s.month===month);
   const el = document.getElementById('filtered-sessions');
   if(el) el.innerHTML = sessionsTable(filtered, true, true);
@@ -8846,7 +8881,7 @@ function progressPage() {
         </select>
       </div>
       <div class="fgrp"><label>Grade</label>
-        <select id="pf-grade" onchange="renderProgress()"><option value="">All Grades</option>${['Grade 9','Grade 10','Grade 11','Grade 12','Tertiary','Post Matric'].map(g=>`<option>${escHtml(g)}</option>`).join('')}</select>
+        <select id="pf-grade" onchange="renderProgress()"><option value="">All Grades</option>${gradeOptionsHtml()}</select>
       </div>
     </div>
   </div>
@@ -8859,7 +8894,7 @@ function renderProgress() {
   const fg = document.getElementById('pf-grade')?.value;
   let mentees = isAdmin ? S.mentees : scopedMentees();
   if (fm) mentees = mentees.filter(m=>m.id===fm);
-  if (fg) mentees = mentees.filter(m=>m.grade===fg);
+  if (fg) mentees = mentees.filter(m=>gradeKey(m.grade)===fg);
   const el = document.getElementById('progress-content');
   if (!el) return;
   if (!mentees.length) { el.innerHTML=`<div class="empty"><div class="ei">📈</div><h3>No mentees match</h3></div>`; return; }
@@ -10016,7 +10051,7 @@ function importPage() {
   function mRow(mentorOptsArg, provOptsArg) {
     var isMentor = S.currentUser.role !== 'admin';
     var mAttr = isMentor ? 'disabled style="background:var(--green-light);font-weight:700"' : '';
-    var grades = ['9','10','11','12','Tertiary','Post Matric','Post Matric - Mentorship Program','High School - Mentorship Program'];
+    var grades = GRADES.map(function(g){ return g.value; });
     var gradeOpts2 = grades.map(function(g){return '<option value="'+escHtml(g)+'">'+escHtml(g)+'</option>';}).join('');
     // Use passed args or fall back to closure vars if available
     var mOpts = mentorOptsArg !== undefined ? mentorOptsArg : (typeof mentorOpts !== 'undefined' ? mentorOpts : '');
@@ -10740,7 +10775,7 @@ function dlMenteeTemplate() {
     ['Mentee Email Address',               'No',  'Mentee\'s own email address',                       'amahle@example.com'],
     ['Province - Municipality',            'No',  'One of the 9 SA provinces',                         'Gauteng'],
     ['School / Tertiary Institution',      'No',  'Full school or university name',                    'Madimba High School'],
-    ['Grade',                              'YES', 'Grade number: 9, 10, 11, 12, Post Matric, Tertiary','12'],
+    ['Grade',                              'YES', 'Grade number: 9, 10, 11, 12, Post Matric, Working, Gap Year','12'],
     ['Career Choices',                     'No',  'What career does the mentee aspire to?',             'Law, Medicine'],
     ['LGM Program Enrolment Status',       'No',  'e.g. High School - Mentorship Program',             'High School - Mentorship Program'],
     ['LGM Program Enrolment Year',         'No',  'Year the mentee joined the programme',               '2026'],
@@ -10842,7 +10877,7 @@ function addMenteeRow() {
     const provinces = ['Eastern Cape','Free State','Gauteng','KwaZulu Natal','Limpopo','Mpumalanga','Northern Cape','North West','Western Cape'];
     const provOpts  = provinces.map(p => '<option value="'+escHtml(p)+'">'+escHtml(p)+'</option>').join('');
     const mentorOpts= S.users.filter(function(u){return !u.offboarded;}).map(function(u){return '<option value="'+escHtml(u.name)+'">'+escHtml(u.name)+'</option>';}).join('');
-    const gradeOpts = ['9','10','11','12','Tertiary','Post Matric','Post Matric - Mentorship Program','High School - Mentorship Program'].map(function(g){return '<option value="'+escHtml(g)+'">'+escHtml(g)+'</option>';}).join('');
+    const gradeOpts = GRADES.map(function(g){ return g.value; }).map(function(g){return '<option value="'+escHtml(g)+'">'+escHtml(g)+'</option>';}).join('');
     var genderOpts = '<option value="">—</option><option>Male</option><option>Female</option><option>Other</option>';
     var wifiOpts   = '<option value="">—</option><option value="Y">Y</option><option value="N">N</option>';
     var actionOpts = '<option value="Import" selected>Import</option><option value="Update">Update</option><option value="Offboard">Offboard</option>';
@@ -11021,9 +11056,9 @@ function handleExcelUpload(inputEl, type) {
     ? S.users.filter(function(u){ return !u.offboarded && (u.id === _cu.id || u.leadMentor === _cu.name); })
     : S.users.filter(function(u){ return !u.offboarded; });
   const mentorOpts = _mentorPool.map(u=>`<option value="${escHtml(u.name)}">${escHtml(u.name)}</option>`).join('');
-        const gradeOpts = ['9','10','11','12','Tertiary','Post Matric','Post Matric - Mentorship Program','High School - Mentorship Program'].map(g=>`<option value="${escHtml(g)}">${escHtml(g)}</option>`).join('');
+        const gradeOpts = GRADES.map(function(g){ return g.value; }).map(g=>`<option value="${escHtml(g)}">${escHtml(g)}</option>`).join('');
 
-        const gradeOpts2 = ['9','10','11','12','Tertiary','Post Matric','Post Matric - Mentorship Program','High School - Mentorship Program'].map(function(g){return '<option value="'+escHtml(g)+'">'+escHtml(g)+'</option>';}).join('');
+        const gradeOpts2 = GRADES.map(function(g){ return g.value; }).map(function(g){return '<option value="'+escHtml(g)+'">'+escHtml(g)+'</option>';}).join('');
         const isMentorUser = _cu && _cu.role !== 'admin';
         const mAttr = isMentorUser ? 'disabled style="background:var(--green-light);font-weight:700"' : '';
 
@@ -11142,7 +11177,7 @@ function handleExcelUpload(inputEl, type) {
           fillSelect(findEl('wifi'),     wifi);
           fillSelect(findEl('province'), province);
           console.log('  → after fill | gender el:', findEl('gender')?.value, '| wifi el:', findEl('wifi')?.value, '| province el:', findEl('province')?.value);
-          fillSelect(findEl('grade'),    String(grade||''));
+          fillSelect(findEl('grade'),    gradeKey(grade));
           fillSelect(findEl('action'),   action||'Import');
 
           // Text / number inputs
@@ -11760,7 +11795,7 @@ function buildTestCard(sheetsConnected, driveConnected) {
   }
 window.addEventListener('DOMContentLoaded', () => {
   // Version check — if app version changed, force fresh reload
-  var _appVersion = '202612110951';
+  var _appVersion = '202612111028';
   var _storedVersion = '';
   try { _storedVersion = localStorage.getItem('lgm_app_version') || ''; } catch(e) {}
   if (_storedVersion && _storedVersion !== _appVersion) {
